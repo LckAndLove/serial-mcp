@@ -1,5 +1,12 @@
 # Changelog
 
+## [v3.0.4] - 2026-12-16
+### 修复与优化
+- 修复 `start-all.sh` 与 `stop-all.sh` 在 macOS / Linux 下进程路径匹配失效的问题，使用 `exec` 绝对路径启动并精确按行停止进程
+- `server.js` 的 MCP `serverInfo.version` 改为动态读取 `package.json` 版本号
+- 补充跨平台启停脚本的可执行权限校验与进程正则匹配自动化测试
+- 发布包含精简依赖、SQLite 并发加固与 11 个核心工具的最新 npm 包
+
 ## [v3.0.3] - 2026-03-30
 ### 新增
 - 为 Linux / macOS 增加 `start-all.sh` 与 `stop-all.sh` 脚本，支持非 Windows 环境一键启动与停止相关服务

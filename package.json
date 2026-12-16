@@ -1,6 +1,6 @@
 {
   "name": "serial-mcp",
-  "version": "3.0.3",
+  "version": "3.0.4",
   "type": "module",
   "engines": {
     "node": ">=22.0.0"

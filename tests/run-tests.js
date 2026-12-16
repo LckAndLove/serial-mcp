@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
@@ -150,12 +150,35 @@ test('response timeout limits are guarded in source', async () => {
 });
 
 test('startup and shutdown scripts are available for cross-platform environments', async () => {
-  const startSh = await readFile(path.join(root, 'start-all.sh'), 'utf8');
-  const stopSh = await readFile(path.join(root, 'stop-all.sh'), 'utf8');
+  const startPath = path.join(root, 'start-all.sh');
+  const stopPath = path.join(root, 'stop-all.sh');
+  const [startSh, stopSh, startStat, stopStat, pkgJson] = await Promise.all([
+    readFile(startPath, 'utf8'),
+    readFile(stopPath, 'utf8'),
+    stat(startPath),
+    stat(stopPath),
+    readFile(path.join(root, 'serial-mcp', 'package.json'), 'utf8'),
+  ]);
 
-  assert.match(startSh, /virtual-device\.js/);
-  assert.match(startSh, /listener\.js/);
+  assert.match(startSh, /exec node "\$SCRIPT_DIR\/serial-virtual\/virtual-device\.js"/);
+  assert.match(startSh, /exec node "\$SCRIPT_DIR\/serial-db\/listener\.js"/);
   assert.match(stopSh, /pgrep -f/);
+
+  const patternMatch = stopSh.match(/^PATTERN="(.+)"$/m);
+  assert.ok(patternMatch, 'stop-all.sh 应定义用于匹配进程的 PATTERN');
+  const processRegex = new RegExp(patternMatch[1]);
+  assert.match(`node ${root}/serial-virtual/virtual-device.js`, processRegex);
+  assert.match(`node ${root}/serial-db/listener.js`, processRegex);
+  assert.match(`node ${root}/serial-mcp/server.js`, processRegex);
+  assert.doesNotMatch('node /usr/local/bin/unrelated-app.js', processRegex);
+
+  const pkg = JSON.parse(pkgJson);
+  assert.match(pkg.version, /^\d+\.\d+\.\d+/);
+
+  if (process.platform !== 'win32') {
+    assert.ok((startStat.mode & 0o111) !== 0, 'start-all.sh 应具备可执行权限');
+    assert.ok((stopStat.mode & 0o111) !== 0, 'stop-all.sh 应具备可执行权限');
+  }
 });
 
 test('SerialDB persists, queries, and cleans up SQLite rows', async () => {

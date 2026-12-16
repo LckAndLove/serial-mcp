@@ -26,6 +26,18 @@ const TOKEN_FILE = path.join(DATA_DIR, "listener.token");
 const MAX_RESPONSE_TIMEOUT = 30000;
 const MAX_STDIO_BUFFER_SIZE = 10 * 1024 * 1024;
 
+function loadPackageVersion() {
+  try {
+    const pkgPath = path.join(currentDir, "package.json");
+    const pkg = JSON.parse(fs.readFileSync(pkgPath, "utf8"));
+    return typeof pkg.version === "string" && pkg.version ? pkg.version : "0.0.0";
+  } catch {
+    return "0.0.0";
+  }
+}
+
+const PACKAGE_VERSION = loadPackageVersion();
+
 function loadRuntimeConfig() {
   const configPath = path.join(currentDir, "config.json");
   return JSON.parse(fs.readFileSync(configPath, "utf8"));
@@ -497,7 +509,7 @@ const tools = [
 const server = new Server(
   {
     name: "serial-mcp",
-    version: "1.0.0",
+    version: PACKAGE_VERSION,
   },
   {
     capabilities: {
